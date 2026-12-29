@@ -1,6 +1,9 @@
 name: Custom Plugin Build
 
 on:
+  # El fork no registra workflow_dispatch hasta el primer push: compila FULL / es al subir esta rama
+  push:
+    branches: [feat/camara-simple]
   workflow_dispatch:
     inputs:
       profile:
@@ -113,7 +116,7 @@ on:
 
 jobs:
   build:
-    name: Build (${{ inputs.profile }} / ${{ inputs.language }})
+    name: Build (${{ inputs.profile || 'FULL' }} / ${{ inputs.language || 'es' }})
     runs-on: ubuntu-24.04
 
     steps:
@@ -138,8 +141,8 @@ jobs:
       - name: Prepare CMake flags
         id: flags
         env:
-          PROFILE: ${{ inputs.profile }}
-          LANG_CODE: ${{ inputs.language }}
+          PROFILE: ${{ inputs.profile || 'FULL' }}
+          LANG_CODE: ${{ inputs.language || 'es' }}
           F_LUT: ${{ inputs.feat_lut }}
           F_LUT_LEGACY_V1: ${{ inputs.feat_lut_legacy_v1 }}
           F_COLOR_CAL: ${{ inputs.feat_color_cal }}
@@ -243,8 +246,8 @@ jobs:
 
       - name: Package artifact & manifest
         env:
-          PROFILE: ${{ inputs.profile }}
-          LANG_CODE: ${{ inputs.language }}
+          PROFILE: ${{ inputs.profile || 'FULL' }}
+          LANG_CODE: ${{ inputs.language || 'es' }}
           SHORT_SHA: ${{ steps.flags.outputs.short_sha }}
         run: |
           mkdir -p dist
@@ -292,7 +295,7 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
         with:
-          name: zve10-plugin-${{ inputs.profile }}-${{ inputs.language }}-${{ steps.flags.outputs.short_sha }}
+          name: zve10-plugin-${{ inputs.profile || 'FULL' }}-${{ inputs.language || 'es' }}-${{ steps.flags.outputs.short_sha }}
           path: |
             dist/libzve10plugin.so
             dist/build_manifest.txt
