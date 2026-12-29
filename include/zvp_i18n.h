@@ -19,4 +19,11 @@
 #define ZVP_TR(zh, en, vi, ja, th, id, tw) (zh)
 #endif
 
+/* The Spanish build is the English one plus Spanish text on the home screen and LUT drawer. */
+#ifdef ZVP_UI_ES
+#define ZVP_ES(es, en) (es)
+#else
+#define ZVP_ES(es, en) (en)
+#endif
+
 #endif /* ZVP_I18N_H */

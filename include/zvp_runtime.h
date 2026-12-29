@@ -368,6 +368,13 @@ void zvp_ui_sync_overlay(zvp_ui_t *ui);
 /* 右上角合并状态浮窗按需渲染：仅显示文本/颜色/位置/显隐变化时置位，渲染完成后清除 */
 bool zvp_ui_overlay_status_redraw_pending(void);
 void zvp_ui_overlay_status_redraw_clear(void);
+void zvp_ui_overlay_status_redraw_request(void);
+#if ZVP_FEAT_HOME
+bool zvp_ui_overlay_home_animating(uint64_t now_ms);
+bool zvp_runtime_native_ui_open(void);
+/* raw 1..4 = P/A/S/M. Same path as the mode dial, including leaving iAuto. */
+bool zvp_runtime_set_exposure_mode(int32_t raw);
+#endif
 #if ZVP_FEAT_ZOOM_LEVER
 /* 每帧推进虚拟模式拨盘旋转动画（仅在拨盘可见且状态变化时调用） */
 void zvp_ui_sync_mode_dial(zvp_ui_t *ui, uint64_t now_ms);
@@ -633,6 +640,7 @@ void zvp_ui_pose_toggle(zvp_ui_t *ui, zvp_runtime_t *rt, const char *src);
 bool zvp_ui_pose_overlay_should_show(const zvp_ui_t *ui, const zvp_runtime_t *rt);
 #endif
 zvp_runtime_t *zvp_runtime_get(void);
+void zvp_ui_overlay_home_tick(zvp_runtime_t *rt, uint64_t now_ms);
 bool zvp_runtime_is_bypassed(void);
 bool zvp_runtime_is_power_quiescing(void);
 void zvp_runtime_save_prefs(void);

@@ -1548,7 +1548,7 @@ void zvp_input_set_extra_float(zvp_input_state_t *st,
     }
 }
 
-bool zvp_input_has_active_overlay(const zvp_input_state_t *st)
+static bool input_overlay_visible(const zvp_input_state_t *st, uint32_t float_count)
 {
     if (!st) {
         return false;
@@ -1556,12 +1556,22 @@ bool zvp_input_has_active_overlay(const zvp_input_state_t *st)
     if (st->menu_visible || st->lut_drawer_open || st->mini_widget_visible || st->mode_dial_visible) {
         return true;
     }
-    for (uint32_t i = 0u; i < ZVP_INPUT_MAX_EXTRA_FLOATS; i++) {
+    for (uint32_t i = 0u; i < float_count; i++) {
         if (st->extra_floats[i].visible) {
             return true;
         }
     }
     return false;
+}
+
+bool zvp_input_has_active_overlay(const zvp_input_state_t *st)
+{
+    return input_overlay_visible(st, ZVP_INPUT_MAX_EXTRA_FLOATS);
+}
+
+bool zvp_input_has_live_overlay(const zvp_input_state_t *st)
+{
+    return input_overlay_visible(st, ZVP_INPUT_HOME_FLOAT);
 }
 
 static int iabs_input(int v)
@@ -1771,15 +1781,13 @@ uint32_t zvp_input_process_touch(zvp_input_state_t *st,
         }
     }
 
-    /* 抽屉打开状态：拦截全屏触控，且在非刻度条起滑区支持向左滑 dx<=-36 关闭抽屉 */
+    /* Drawer open: every touch is ours. A left swipe over the picture closes it; the category
+     * bar on top and the cards / ruler at the bottom scroll sideways, so they are excluded. */
     if (!st->menu_visible && st->lut_drawer_open) {
         st->mini_touch_active = false;
         if (is_down) {
             if (!st->touch_pressed) {
-                bool in_ruler = st->lut_ruler_active &&
-                                x >= 108 && x <= (ZVP_SCREEN_WIDTH - 1) &&
-                                y >= 338 && y <= 378;
-                st->drawer_swipe_watch_active = !in_ruler;
+                st->drawer_swipe_watch_active = y >= 60 && y < 318;
                 st->edge_start_x = x;
                 st->edge_start_y = y;
             } else if (st->drawer_swipe_watch_active) {

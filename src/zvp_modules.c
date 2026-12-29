@@ -1,5 +1,6 @@
 #include <string.h>
 #include <errno.h>
+#include <stdio.h>
 #include "zvp_module.h"
 #include "zvp_runtime.h"
 #if ZVP_FEAT_PB_FOCUS
@@ -1331,7 +1332,10 @@ static int mod_input_init(zvp_runtime_t *rt, uint32_t c1_code)
 static bool mod_input_needs_fast_tick(const zvp_runtime_t *rt, uint64_t now_ms)
 {
     (void)now_ms;
-    return zvp_input_has_active_overlay(&rt->input) ||
+    return zvp_input_has_live_overlay(&rt->input) ||
+#if ZVP_FEAT_HOME
+           zvp_ui_overlay_home_animating(now_ms) ||
+#endif
            rt->input.c1_is_down || rt->input.fn_is_down || rt->input.del_is_down ||
            zvp_input_center_pending(&rt->input) ||
            rt->input.mode_dial_w.down || rt->input.mode_dial_t.down;

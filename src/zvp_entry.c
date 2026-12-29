@@ -1167,13 +1167,26 @@ static bool mode_dial_apply_pp(void *user, int pp)
     return queued;
 }
 
+#if ZVP_FEAT_HOME
+bool zvp_runtime_set_exposure_mode(int32_t raw)
+{
+    if (!mode_dial_apply_raw(NULL, raw)) {
+        return false;
+    }
+    g_rt.mode_dial_active_ms = zvp_monotonic_ms(); /* the photo view commit waits from here */
+    return true;
+}
+#endif
+
 static void runtime_step_mode_dial(uint64_t now, bool *io_render_now)
 {
     zvp_input_state_t *in = &g_rt.input;
     bool rocker = (in->zoom_w_func == ZVP_ZOOM_FUNC_MODE_DIAL ||
                    in->zoom_t_func == ZVP_ZOOM_FUNC_MODE_DIAL);
     bool center = in->dial_center_enabled && zvp_bridge_center_replay_available();
-    bool enabled = rocker || center;
+    /* A mode picked on the home screen finishes through the same steps with the dial off. */
+    bool pending = g_rt.mode_dial_commit_raw != 0 || g_rt.mode_dial_leave_raw != 0;
+    bool enabled = rocker || center || pending;
     if (!center && __atomic_load_n(&in->dial_center_ready, __ATOMIC_ACQUIRE))
         zvp_input_set_center_ready(in, false);
     /* 确认后拨盘立即收起，写入与读回在后台继续，期间也要每帧推进 */
@@ -1261,7 +1274,7 @@ static void runtime_step_mode_dial(uint64_t now, bool *io_render_now)
                      __ATOMIC_RELEASE);
     zvp_input_set_mode_dial_visible(in, res.visible);
     zvp_input_set_mode_dial_applying(in, phase == ZVP_DIAL_APPLYING);
-    if (res.ready && !busy && !res.visible) {
+    if (res.ready && !busy && !res.visible && (rocker || center)) {
         zvp_ui_prepare_mode_dial(&g_rt.ui);
     }
 
@@ -2921,6 +2934,9 @@ static void runtime_on_animate_at(uint64_t now)
 #if ZVP_FEAT_LUT
     zvp_ui_overlay_lut_drawer_tick(&g_rt, now);
 #endif
+#if ZVP_FEAT_HOME
+    zvp_ui_overlay_home_tick(&g_rt, now);
+#endif
     if (mod_ui_refresh && g_rt.ui.built) {
         zvp_ui_refresh(&g_rt.ui);
     }
@@ -2960,7 +2976,10 @@ static void runtime_on_animate_at(uint64_t now)
 #else
     bool pose_overlay_active = false;
 #endif
-    bool overlay_active = zvp_input_has_active_overlay(&g_rt.input) || safety_toast_active ||
+    bool overlay_active = zvp_input_has_live_overlay(&g_rt.input) || safety_toast_active ||
+#if ZVP_FEAT_HOME
+                          zvp_ui_overlay_home_animating(now) ||
+#endif
                           pbf_active;
     bool temp_overlay_active = !g_rt.input.menu_visible && !g_rt.input.lut_drawer_open &&
                                g_rt.temp_display_enabled && g_rt.temp_valid;
@@ -2995,7 +3014,7 @@ static void runtime_on_animate_at(uint64_t now)
 #endif
     /* 右上角合并状态浮窗按需渲染：仅文本/颜色/位置/显隐变化时置位，由 overlay_status.c 维护 */
     bool status_redraw_pending = zvp_ui_overlay_status_redraw_pending();
-    if ((any_display_active || aspect_active || status_redraw_pending) && g_rt.lvgl.initialized) {
+    if ((any_display_active || aspect_active || status_redraw_pending || drained_touch) && g_rt.lvgl.initialized) {
         static uint64_t s_last_static_lvgl_ms = 0u;
         /* 仅状态浮窗显示时不做周期渲染：数值/状态不变就不跑 LVGL，避免 10Hz 空转 */
         bool status_only = status_overlay_active && !overlay_active && !aspect_active && !pose_overlay_active;
@@ -3142,7 +3161,7 @@ void zvp_runtime_ui_frame_tick(void)
                          zvp_fbrk_is_active(&g_rt.fbrk) ||
 #endif
                          g_rt.input.c1_is_down || g_rt.input.fn_is_down;
-        for (unsigned i = 0; i < ZVP_INPUT_MAX_EXTRA_FLOATS && !want_60hz; ++i) {
+        for (unsigned i = 0; i < ZVP_INPUT_HOME_FLOAT && !want_60hz; ++i) {
             want_60hz = g_rt.input.extra_floats[i].visible;
         }
 #if ZVP_FEAT_ZOOM_LEVER
@@ -3607,6 +3626,13 @@ static bool is_native_ui_open_fast(void)
 {
     return probe_native_ui_open_mask_fast() != 0u;
 }
+
+#if ZVP_FEAT_HOME
+bool zvp_runtime_native_ui_open(void)
+{
+    return is_native_ui_open_fast();
+}
+#endif
 
 /* 输入线程快路径：<10us，严禁磁盘 I/O、usleep、LVGL 或 libObj 调用 */
 static uint32_t dispatch_event_fast(const zvp_infra_input_event_t *ev, bool native_slide, bool servant)

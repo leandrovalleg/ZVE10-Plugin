@@ -325,6 +325,9 @@ void zvp_ui_build(zvp_ui_t *ui)
     zvp_ui_overlay_pb_focus_build(ui, ui->scr);
 #endif
     zvp_ui_overlay_status_build(ui, ui->scr);
+#if ZVP_FEAT_HOME
+    zvp_ui_overlay_home_build(ui, ui->scr);
+#endif
 
     ui->active_page = def_page;
     ui->built = true;
@@ -601,7 +604,18 @@ void zvp_ui_sync_overlay(zvp_ui_t *ui)
     bool show_lut_badge = false;
 #endif
 
-    bool need_overlay = show_menu || show_drawer || show_mini || show_pal || show_pal_picker ||
+    bool show_home = false;
+#if ZVP_FEAT_HOME
+    show_home = zvp_ui_overlay_home_ready() && !show_menu && !show_drawer && !show_pb_focus &&
+                !show_mini && !show_pal && !show_dial && !show_fb_hud && !show_fbrk_hud &&
+                !show_dexp_hud && !show_pose;
+    if (show_home) {
+        show_status = false; /* the home chips carry the temperature and the LUT name */
+        show_lut_badge = false;
+    }
+#endif
+
+    bool need_overlay = show_home || show_menu || show_drawer || show_mini || show_pal || show_pal_picker ||
                         show_aspect || show_toast || show_pb_focus || show_fb_hud || show_fbrk_hud ||
                         show_dexp_hud || show_dexp_ghost || show_pose || show_status ||
                         show_lut_badge;
@@ -613,7 +627,7 @@ void zvp_ui_sync_overlay(zvp_ui_t *ui)
                 (void)zvp_lvgl_port_init(&rt->lvgl, &rt->bridge);
             }
             if (rt->lvgl.initialized && !ui->built) {
-                if (show_menu || show_drawer || show_mini || show_pal ||
+                if (show_home || show_menu || show_drawer || show_mini || show_pal ||
                     show_aspect || show_toast || show_fb_hud || show_fbrk_hud ||
                     show_dexp_hud || show_dexp_ghost || show_pose || show_status ||
                     show_lut_badge) {
@@ -646,6 +660,9 @@ void zvp_ui_sync_overlay(zvp_ui_t *ui)
                 zvp_ui_overlay_status_sync(ui, show_status, rt);
 #if ZVP_FEAT_LUT
                 zvp_ui_overlay_lut_badge_sync(ui, show_lut_badge, rt);
+#endif
+#if ZVP_FEAT_HOME
+                zvp_ui_overlay_home_sync(ui, show_home, rt);
 #endif
                 for (int i = 0; i < (int)ZVP_PAGE_COUNT; ++i) {
                     if (k_page_ops[i] && k_page_ops[i]->sync_overlay) {
@@ -756,6 +773,9 @@ void zvp_ui_sync_overlay(zvp_ui_t *ui)
             zvp_ui_overlay_status_sync(ui, false, rt);
 #if ZVP_FEAT_LUT
             zvp_ui_overlay_lut_badge_sync(ui, false, rt);
+#endif
+#if ZVP_FEAT_HOME
+            zvp_ui_overlay_home_sync(ui, false, rt);
 #endif
             for (int i = 0; i < (int)ZVP_PAGE_COUNT; ++i) {
                 if (k_page_ops[i] && k_page_ops[i]->sync_overlay) {

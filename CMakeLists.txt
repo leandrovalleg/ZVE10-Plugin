@@ -8,6 +8,7 @@ set(CMAKE_CXX_STANDARD 14)
 option(ZVP_BUILD_HOST_TESTS "构建主机端单元测试" OFF)
 option(ZVP_BUILD_MODE_DIAL_DEMO "Build the LVGL host mode dial demonstration" OFF)
 option(ZVP_LANG_EN "构建英文版 UI 插件" OFF)
+option(ZVP_LANG_ES "Build the Spanish home screen on the English UI" OFF)
 option(ZVP_LANG_VI "Build the Vietnamese UI" OFF)
 option(ZVP_LANG_JA "Build the Japanese UI" OFF)
 option(ZVP_LANG_TH "Build the Thai UI" OFF)
@@ -54,7 +55,7 @@ option(ZVP_FEAT_CRAW "启用 2K/HD 30P 硬件 cRAW 与 USB 外录模块" OFF)
 option(ZVP_FEAT_WIFI_SHELL "启用 Wi-Fi Debug Shell 无线调试服务 (TCP 9023)" OFF)
 
 set(ZVP_LANG_COUNT 0)
-foreach(_l IN ITEMS ZVP_LANG_EN ZVP_LANG_VI ZVP_LANG_JA ZVP_LANG_TH ZVP_LANG_ID ZVP_LANG_TW)
+foreach(_l IN ITEMS ZVP_LANG_ES ZVP_LANG_EN ZVP_LANG_VI ZVP_LANG_JA ZVP_LANG_TH ZVP_LANG_ID ZVP_LANG_TW)
     if(${_l})
         math(EXPR ZVP_LANG_COUNT "${ZVP_LANG_COUNT} + 1")
     endif()
@@ -268,7 +269,7 @@ if(ZVP_EFF_FEAT_HIRES)
     list(APPEND ZVP_LOGIC_SOURCES src/zvp_hires.c src/zvp_opengate.c)
 endif()
 if(ZVP_EFF_FEAT_LUT)
-    list(APPEND ZVP_LOGIC_SOURCES src/zvp_lut.c)
+    list(APPEND ZVP_LOGIC_SOURCES src/zvp_lut.c src/zvp_lut_thumb.c src/zvp_thumb_photo.c)
 endif()
 if(ZVP_EFF_FEAT_COLOR_CAL)
     list(APPEND ZVP_LOGIC_SOURCES src/zvp_color_cal.c)
@@ -405,6 +406,8 @@ if(NOT ZVP_BUILD_HOST_TESTS)
         set(ZVP_FONT_LANG th)
     elseif(ZVP_LANG_TW)
         set(ZVP_FONT_LANG tw)
+    elseif(ZVP_LANG_ES)
+        set(ZVP_FONT_LANG es)
     elseif(ZVP_LANG_ID OR ZVP_LANG_EN)
         # Bahasa Indonesia uses pure ASCII Latin letters and reuses the compact EN subset font.
         set(ZVP_FONT_LANG en)
@@ -415,6 +418,8 @@ if(NOT ZVP_BUILD_HOST_TESTS)
         src/zvp_font_${ZVP_FONT_LANG}24.c
         src/zvp_font_${ZVP_FONT_LANG}20.c
         src/zvp_font_${ZVP_FONT_LANG}18.c
+        src/zvp_font_home16.c
+        src/zvp_font_home_icons.c
     )
 
     set(ZVP_ASM_FEATURE_SOURCES "")
@@ -499,6 +504,7 @@ if(NOT ZVP_BUILD_HOST_TESTS)
         src/ui/zvp_ui_shell.c
         src/ui/page_zoom_lever.c
         src/ui/overlay_status.c
+        src/ui/overlay_home.c
         ${ZVP_UI_FEATURE_SOURCES}
         src/ui/page_settings.c
         src/zvp_fopen_hook.c
@@ -523,6 +529,8 @@ if(NOT ZVP_BUILD_HOST_TESTS)
         target_compile_definitions(zve10plugin PRIVATE ZVP_LANG_ID=1)
     elseif(ZVP_LANG_TW)
         target_compile_definitions(zve10plugin PRIVATE ZVP_LANG_TW=1)
+    elseif(ZVP_LANG_ES)
+        target_compile_definitions(zve10plugin PRIVATE ZVP_LANG_EN=1 ZVP_UI_ES=1)
     elseif(ZVP_LANG_EN)
         target_compile_definitions(zve10plugin PRIVATE ZVP_LANG_EN=1)
     endif()

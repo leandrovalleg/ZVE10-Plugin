@@ -40,6 +40,7 @@
 #endif
 #if ZVP_FEAT_LUT
 #include "zvp_lut.h"
+#include "zvp_lut_thumb.h"
 #include "zvp_color_blob.h"
 #include "zvp_zplook_builtins.h"
 #endif
@@ -8085,6 +8086,12 @@ static void test_lut_drawer_swipe_gates_and_keys(void)
     assert(zvp_input_process_touch(&st, 115, 355, false) == (ZVP_ACT_TOUCH_UP | ZVP_ACT_CONSUME_SYS));
     zvp_input_set_lut_ruler_active(&st, false);
 
+    /* 5b. Swiping the LUT cards (y >= 318) scrolls them; it must not close the drawer */
+    assert(zvp_input_process_touch(&st, 400, 360, true) == (ZVP_ACT_TOUCH_DOWN | ZVP_ACT_CONSUME_SYS));
+    assert(zvp_input_process_touch(&st, 300, 360, true) == (ZVP_ACT_TOUCH_MOVE | ZVP_ACT_CONSUME_SYS));
+    assert(st.lut_drawer_open);
+    assert(zvp_input_process_touch(&st, 300, 360, false) == (ZVP_ACT_TOUCH_UP | ZVP_ACT_CONSUME_SYS));
+
     /* 6. 抽屉内非刻度区域左滑 (dx <= -36) 关闭抽屉 */
     assert(zvp_input_process_touch(&st, 260, 180, true) == (ZVP_ACT_TOUCH_DOWN | ZVP_ACT_CONSUME_SYS));
     assert(zvp_input_process_touch(&st, 210, 182, true) == (ZVP_ACT_CLOSE_LUT_DRAWER | ZVP_ACT_CONSUME_SYS));
@@ -12355,6 +12362,23 @@ static void test_fsys_fat32_83_helpers(void)
     printf("  [OK] test_fsys_fat32_83_helpers\n");
 }
 
+#if ZVP_FEAT_LUT
+/* A LUT that changes nothing must give the sample photo back (forward vs. generated inverse). */
+static void test_lut_thumb_roundtrip(void)
+{
+    static zvp_lut_slot_packet_t pkt;
+    uint8_t pal[256 * 4];
+    zvp_lut_thumb_palette(&pkt, pal);
+    for (uint32_t i = 0u; i < 255u; ++i) {
+        for (uint32_t k = 0u; k < 3u; ++k) {
+            assert(abs((int)pal[i * 4u + 2u - k] - (int)g_zvp_thumb_rgb[i * 3u + k]) <= 1);
+        }
+    }
+    assert(pal[255 * 4 + 3] == 0u);
+    printf("  [OK] test_lut_thumb_roundtrip\n");
+}
+#endif
+
 int main(void)
 {
     test_gate_logic();
@@ -12387,6 +12411,7 @@ int main(void)
 #endif
 #if ZVP_FEAT_LUT
     test_lut_core_and_bundle();
+    test_lut_thumb_roundtrip();
     test_lut_param_bounds_and_set_value();
     test_lut_grain_soft_and_v2_migration();
     test_lut_favorites_and_v3_migration();

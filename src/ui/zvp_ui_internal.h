@@ -26,6 +26,8 @@ extern "C" {
 extern const lv_font_t zvp_font_zh18;
 extern const lv_font_t zvp_font_zh20;
 extern const lv_font_t zvp_font_zh24;
+extern const lv_font_t zvp_font_home16;
+extern const lv_font_t zvp_font_home_icons;
 extern const lv_font_t zvp_font_lut_icons;
 extern const lv_font_t zvp_font_lut_top_icons;
 
@@ -345,6 +347,15 @@ void zvp_ui_lut_trigger_preview_slot(zvp_runtime_t *rt, uint32_t sel,
 #if ZVP_FEAT_PB_FOCUS
 void zvp_ui_overlay_pb_focus_build(zvp_ui_t *ui, lv_obj_t *scr);
 void zvp_ui_overlay_pb_focus_sync(zvp_ui_t *ui, bool show, int x, int y, int w, int h);
+#endif
+
+#if ZVP_FEAT_HOME
+void zvp_ui_overlay_home_build(zvp_ui_t *ui, lv_obj_t *scr);
+void zvp_ui_overlay_home_sync(zvp_ui_t *ui, bool show, zvp_runtime_t *rt);
+bool zvp_ui_overlay_home_ready(void);
+/* page_hires.c: one-tap Open gate, same steps as its own page */
+bool zvp_ui_opengate_active(const zvp_runtime_t *rt);
+void zvp_ui_opengate_set(zvp_runtime_t *rt, bool on);
 #endif
 
 /* 右上角温度浮窗（机身/电池）及左下角滤镜名浮窗，极简无边框按需重绘 */

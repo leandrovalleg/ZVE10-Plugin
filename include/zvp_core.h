@@ -72,6 +72,10 @@
 #ifndef ZVP_FEAT_REC_LOCK
 #define ZVP_FEAT_REC_LOCK 1
 #endif
+/* Simple home screen: needs every module it has a button for. */
+#define ZVP_FEAT_HOME (ZVP_FEAT_ZOOM_LEVER && ZVP_FEAT_LUT && ZVP_FEAT_ASPECT && ZVP_FEAT_REC_LOCK && \
+                       ZVP_FEAT_FOCUS_BRACKET && ZVP_FEAT_COLOR_CAL && ZVP_FEAT_HIRES && \
+                       ZVP_FEAT_DOUBLE_EXP)
 
 #ifdef __cplusplus
 extern "C" {
@@ -453,7 +457,9 @@ typedef struct zvp_input_state {
     bool mini_suppress_release;
 
     /* 额外的取景悬浮热区（0=调色盘 1=调色盘选择 2=对焦/双曝/胶片HUD 3=预留 4=姿势顶栏 5=姿势底栏 6=姿势多预览图库窗） */
-#define ZVP_INPUT_MAX_EXTRA_FLOATS 7u
+    /* 7..9: home screen (controls, LUT chip, show/hide chip); static, so they never force 60 Hz */
+#define ZVP_INPUT_HOME_FLOAT 7u
+#define ZVP_INPUT_MAX_EXTRA_FLOATS 10u
     struct {
         bool visible;
         int16_t x;
@@ -565,6 +571,8 @@ void zvp_input_set_extra_float(zvp_input_state_t *st,
                                int16_t w,
                                int16_t h);
 bool zvp_input_has_active_overlay(const zvp_input_state_t *st);
+/* Same without the static home screen: overlays that need continuous rendering. */
+bool zvp_input_has_live_overlay(const zvp_input_state_t *st);
 bool zvp_input_point_in_mini(const zvp_input_state_t *st, int16_t x, int16_t y);
 bool zvp_input_point_in_any_float(const zvp_input_state_t *st, int16_t x, int16_t y);
 

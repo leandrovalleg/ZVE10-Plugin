@@ -2892,3 +2892,20 @@ const zvp_ui_page_ops_t g_zvp_ui_page_imaging = {
     .on_leave          = imaging_on_leave,
     .reset_state       = imaging_reset_state,
 };
+
+#if ZVP_FEAT_HOME
+bool zvp_ui_opengate_active(const zvp_runtime_t *rt)
+{
+    return hires_binning_active(rt);
+}
+
+void zvp_ui_opengate_set(zvp_runtime_t *rt, bool on)
+{
+    if (on) {
+        /* fps 1 = 25/30p, 8-bit 4:2:0 100M: the page's own default for this mode */
+        trigger_binning_combo_apply(rt, 1u, ZVP_HIRES_MODE_HD_8B_420_100M, "home");
+    } else {
+        trigger_hires_disable_all(rt, "home");
+    }
+}
+#endif

@@ -378,6 +378,11 @@ bool zvp_ui_overlay_status_redraw_pending(void)
     return s_ov.pending;
 }
 
+void zvp_ui_overlay_status_redraw_request(void)
+{
+    s_ov.pending = true;
+}
+
 void zvp_ui_overlay_status_redraw_clear(void)
 {
     s_ov.pending = false;
